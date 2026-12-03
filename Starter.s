@@ -318,8 +318,8 @@ solveKnapsack:
         LDUR X9, [X25, #0]
 
         // If the value from memo table is not -1, return that value
-        ADDIS XZR, X9, #1
-        B.NE return_memo
+        ADDI X10, X9, #1
+        CBNZ X10, return_memo
 
 
         // Base case, no items or capacity
