@@ -278,148 +278,103 @@ solveKnapsack:
         //  X0: The maximum value F(i, capacity).
 
         //YOUR CODE STARTS HERE
-        //Allocating memory
-        SUBI SP, SP, #88
-        STUR FP, [SP,#0]
-        STUR LR, [SP,#8]
-        STUR X19,[SP,#16]
-        STUR X20,[SP,#24]
-        STUR X21,[SP,#32]
-        STUR X22,[SP,#40]
-        STUR X23,[SP,#48]
-        STUR X24,[SP,#56]
-        STUR X25,[SP,#64]
-        STUR X26,[SP,#72]
+        SUBI SP, SP, #80 // make room for 10 words on the stack
+        STUR FP, [SP, #0] // save caller's frame pointer
+        STUR LR, [SP, #8] // save return address (we make calls)
+        STUR X19, [SP, #16] // save callee-saved registers we will use
+        STUR X20, [SP, #24] // (each is restored before returning)
+        STUR X21, [SP, #32] // X21 will hold i
+        STUR X22, [SP, #40] // X22 will hold capacity
+        STUR X23, [SP, #48] // X23 will hold memo
+        STUR X24, [SP, #56] // X24 will hold stride
+        STUR X25, [SP, #64] // X25 will hold slot (memo entry address)
+        STUR X26, [SP, #72] // X26 will hold skip (exclude result)
+        ADDI FP, SP, #72 // set up our frame pointer
 
-        ADDI FP, SP, #80
+        ADD X19, X0, XZR // X19 = weights pointer
+        ADD X20, X1, XZR // X20 = values pointer
+        ADD X21, X2, XZR // X21 = i
+        ADD X22, X3, XZR // X22 = remaining capacity
+        ADD X23, X4, XZR // X23 = memo pointer
+        ADD X24, X5, XZR // X24 = stride
 
-        // Storing parameters so they don't get overwritten
-        ADDI X19, X0, #0 // saving weights ptr to X19
-        ADDI X20, X1, #0 // saving values ptr to X20
-        ADDI X21, X2, #0 // saving num_available_items(i) to X21
-        ADDI X22, X3, #0 // saving capacity to X22
-        ADDI X23, X4, #0 // saving memo ptr to X23
-        ADDI X24, X5, #0 // saving stride to X24
+        // slot = getMemoAddr(memo, i, capacity, stride)
+        ADD X0, X23, XZR // arg 1: memo
+        ADD X1, X21, XZR // arg 2: i
+        ADD X2, X22, XZR // arg 3: capacity
+        ADD X3, X24, XZR // arg 4: stride
+        BL getMemoAddr // X0 = address of memo[i][capacity]
+        ADD X25, X0, XZR // X25 = slot, kept across recursive calls
 
+        LDUR X9, [X25, #0] // X9 = current memo entry
+        ADDI X10, X9, #1 // X10 = entry + 1, which is 0 only if entry == -1
+        CBNZ X10, sk_cached // entry != -1, so already computed: return it
 
-        // Call getMemoAddr
+        CBZ X21, sk_base // base case: i == 0
+        CBZ X22, sk_base // base case: capacity == 0
 
-        // Start setup, moving parameters to the right place
-        ADDI X0, X23, #0 // Moving memo ptr to X0
-        ADDI X1, X21, #0 // Moving i to X1
-        ADDI X2, X22, #0 // Moving capacity to X2
-        ADDI X3, X24, #0 // Moving stride to X3
+        // Option 1: skip = solveKnapsack(weights, values, i - 1, capacity, memo, stride)
+        ADD X0, X19, XZR // arg 1: weights
+        ADD X1, X20, XZR // arg 2: values
+        SUBI X2, X21, #1 // arg 3: i - 1
+        ADD X3, X22, XZR // arg 4: same capacity (item excluded)
+        ADD X4, X23, XZR // arg 5: memo
+        ADD X5, X24, XZR // arg 6: stride
+        BL solveKnapsack // X0 = F(i - 1, capacity)
+        ADD X26, X0, XZR // X26 = skip, best so far
 
-        // Call getMemoAddr and store memo address into saved register X25
-        BL getMemoAddr
-        ADDI X25, X0, #0
+        // Check whether item i - 1 fits: weights[i - 1] <= capacity
+        SUBI X9, X21, #1 // X9 = i - 1 (index of the current item)
+        LSL X9, X9, #3 // byte offset of weights[i - 1]
+        ADD X10, X19, X9 // address of weights[i - 1]
+        LDUR X11, [X10, #0] // X11 = weight of current item
+        SUBS XZR, X11, X22 // compare weight with capacity (signed): w - cap
+        B.GT sk_store // item too heavy, so best = skip (already in X26)
 
-        // Dereference the ptr and store value in temp register X9
-        LDUR X9, [X25, #0]
+        // Option 2: take = values[i - 1] + solveKnapsack(..., i - 1, capacity - w, ...)
+        ADD X0, X19, XZR // arg 1: weights
+        ADD X1, X20, XZR // arg 2: values
+        SUBI X2, X21, #1 // arg 3: i - 1
+        SUB X3, X22, X11 // arg 4: capacity - weights[i - 1]
+        ADD X4, X23, XZR // arg 5: memo
+        ADD X5, X24, XZR // arg 6: stride
+        BL solveKnapsack // X0 = F(i - 1, capacity - w)
 
-        // If the value from memo table is not -1, return that value
-        ADDIS XZR, X9, #1
-        B.NE return_memo
+        SUBI X9, X21, #1 // recompute i - 1 (temps were clobbered by the call)
+        LSL X9, X9, #3 // byte offset of values[i - 1]
+        ADD X10, X20, X9 // address of values[i - 1]
+        LDUR X10, [X10, #0] // X10 = value of current item
+        ADD X1, X0, X10 // arg 2 of max2: take = value + F(i - 1, cap - w)
+        ADD X0, X26, XZR // arg 1 of max2: skip
+        BL max2 // X0 = max(skip, take)
+        ADD X26, X0, XZR // X26 = best
 
+sk_store:
+        STUR X26, [X25, #0] // memo[i][capacity] = best
+        ADD X0, X26, XZR // return best
+        B sk_return // go restore registers
 
-        // Base case, no items or capacity
-        CBZ X21, return_base_case
-        CBZ X22, return_base_case
+sk_base:
+        STUR XZR, [X25, #0] // base case: store 0 in the memo entry
+        ADD X0, XZR, XZR // return 0
+        B sk_return // go restore registers
 
+sk_cached:
+        LDUR X0, [X25, #0] // return the stored value directly
 
-        // Call skip's solveKnapsack
-
-        // Start setup, moving parameters to the right place
-        ADDI X0, X19, #0 // Moving weights ptr to X0
-        ADDI X1, X20, #0 // Moving values ptr to X1
-        SUBI X2, X21, #1 // Moving i - 1 to X2
-        ADDI X3, X22, #0 // Moving capacity to X3
-        ADDI X4, X23, #0 // Moving memo ptr to X4
-        ADDI X5, X24, #0 // Moving stride to X5
-
-        // Calling solveKnapsack, saving skip into best (X26)
-        BL solveKnapsack
-        ADDI X26, X0, #0 // Best is X26
-
-
-        // OPTION 2:
-        // Create byte offset version of i-1 by multiplying by 8
-        SUBI X9, X21, #1
-        LSL X9, X9, #3 
-
-        // Loading weight[i-1]
-        ADD X10, X19, X9    // Actual weight address
-        LDUR X11, [X10, #0] // Storing weight[i-1] into X11
-
-        SUBS XZR, X11, X22
-        // If !(weights[i - 1] <= capacity), return best
-        B.GT return_best
-        
-
-        // Otherwise go through if statement
-        // Call recursive solveKnapsack
-
-        // Start setup, moving parameters to the right place
-        ADDI X0, X19, #0 // Moving weights ptr to X0
-        ADDI X1, X20, #0 // Moving values ptr to X1
-        SUBI X2, X21, #1 // Moving i - 1 to X2
-        SUB  X3, X22, X11 // Moving capacity - weights[i - 1] to X3
-        ADDI X4, X23, #0 // Moving memo ptr to X4
-        ADDI X5, X24, #0 // Moving stride to X5
-
-        // Calling solveKnapsack, result in X0
-        BL solveKnapsack
-
-        // Need to call max2
-        // Set up parameters
-        ADDI X1, X0, #0
-        // At this point, best contains skip, so we can move best into X0,
-        // It's the same thing as moving skip into X0
-        ADDI X0, X26, #0 
-
-        // Call max2, store result in best (X26)
-        BL max2
-        ADDI X26, X0, #0
-
-
-        return_best:
-        ADDI X0, X26, #0 // Putting best(X26) into return
-        STUR X26, [X25, #0] // Storing best into memoAddr (addr saved in X25)
-        B sk_cleanup
-
-
-        // There's a memo value, use it
-        return_memo:
-        // Put memo value (X9) into X0, our return
-        ADDI X0, X9, #0
-        B sk_cleanup
-
-
-        // Either no space or no items
-        return_base_case:
-        
-        ADDI X0, XZR, #0 // Putting 0 into return
-        STUR X0, [X25, #0] // Storing 0 into memoAddr (addr saved in X25)
-
-        B sk_cleanup
-
-
-        sk_cleanup:
-        LDUR FP, [SP,#0]
-        LDUR LR, [SP,#8]
-        LDUR X19,[SP,#16]
-        LDUR X20,[SP,#24]
-        LDUR X21,[SP,#32]
-        LDUR X22,[SP,#40]
-        LDUR X23,[SP,#48]
-        LDUR X24,[SP,#56]
-        LDUR X25,[SP,#64]
-        LDUR X26,[SP,#72]
-
-        ADDI SP, SP, #88
-
-        BR     LR                 // placeholder so the file loads; replace with your code
-
+sk_return:
+        LDUR X26, [SP, #72] // restore saved registers in reverse order
+        LDUR X25, [SP, #64] // restore X25
+        LDUR X24, [SP, #56] // restore X24
+        LDUR X23, [SP, #48] // restore X23
+        LDUR X22, [SP, #40] // restore X22
+        LDUR X21, [SP, #32] // restore X21
+        LDUR X20, [SP, #24] // restore X20
+        LDUR X19, [SP, #16] // restore X19
+        LDUR LR, [SP, #8] // restore return address
+        LDUR FP, [SP, #0] // restore caller's frame pointer
+        ADDI SP, SP, #80 // pop the stack frame
+        BR LR // return to caller
 
         //YOUR CODE ENDS HERE
 
