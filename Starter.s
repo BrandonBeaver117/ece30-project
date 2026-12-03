@@ -309,16 +309,17 @@ recoverSelection:
         //YOUR CODE STARTS HERE
         //Allocating 
         SUBI SP, SP, #72
-        STUR FP, [SP,#64]
-        ADDI FP, SP, #72 
-        STUR LR, [SP,#56]
-        STUR X19,[SP,#48]
-        STUR X20,[SP,#40]
+        STUR FP, [SP,#0]
+        STUR LR, [SP,#8]
+        STUR X19,[SP,#16]
+        STUR X20,[SP,#24]
         STUR X21,[SP,#32]
-        STUR X22,[SP,#24]
-        STUR X23,[SP,#16]
-        STUR X24,[SP,#8]
-        STUR X25,[SP,#0]
+        STUR X22,[SP,#40]
+        STUR X23,[SP,#48]
+        STUR X24,[SP,#56]
+        STUR X25,[SP,#64]
+
+        ADDI FP, SP, #64 
 
 
         //Initializing selected count, saving it in saved register X19
@@ -339,15 +340,16 @@ recoverSelection:
         B.LE end
 
         end: 
-        LDUR FP, [SP,#64]
-        LDUR LR, [SP,#56]
-        LDUR X19,[SP,#48]
-        LDUR X20,[SP,#40]
+        LDUR FP, [SP,#0]
+        LDUR LR, [SP,#8]
+        LDUR X19,[SP,#16]
+        LDUR X20,[SP,#24]
         LDUR X21,[SP,#32]
-        LDUR X22,[SP,#24]
-        LDUR X23,[SP,#16]
-        LDUR X24,[SP,#8]
-        LDUR X25,[SP,#0]
+        LDUR X22,[SP,#40]
+        LDUR X23,[SP,#48]
+        LDUR X24,[SP,#56]
+        LDUR X25,[SP,#64]
+
         ADDI SP, SP, #72
 
         BR     LR                 // placeholder so the file loads; replace with your code
