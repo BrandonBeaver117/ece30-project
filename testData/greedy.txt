@@ -1,0 +1,5 @@
+n: 4
+capacity: 8
+weights: 8 5 4 3
+values: 19 14 11 10
+dynmem: 0

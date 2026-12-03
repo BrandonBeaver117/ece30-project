@@ -239,14 +239,11 @@ getMemoAddr:
         // Adding current capacity to get the item count that moves us to right col
         // X9 = (i * stride) + capacity
         ADD X9, X9, X2
-        
-        // Load 8 into temp variable (X10)
-        ADDI X10, XZR, #8
 
         // Multiplying item count by 8 (to transform into bytes)
         // X9 = (i * stride + capacity) * 8
-        MUL X9, X9, X10
-
+        LSL X9, X9, #3
+        
         // memo pointer is in X0, and return is in X0, so to update memo pointer
         // We add our byte offset directly to X0
         ADD X0, X0, X9
