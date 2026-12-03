@@ -278,6 +278,145 @@ solveKnapsack:
         //  X0: The maximum value F(i, capacity).
 
         //YOUR CODE STARTS HERE
+        //Allocating memory
+        SUBI SP, SP, #88
+        STUR FP, [SP,#0]
+        STUR LR, [SP,#8]
+        STUR X19,[SP,#16]
+        STUR X20,[SP,#24]
+        STUR X21,[SP,#32]
+        STUR X22,[SP,#40]
+        STUR X23,[SP,#48]
+        STUR X24,[SP,#56]
+        STUR X25,[SP,#64]
+        STUR X26,[SP,#72]
+
+        ADDI FP, SP, #80
+
+        // Storing parameters so they don't get overwritten
+        ADDI X19, X0, #0 // saving weights ptr to X19
+        ADDI X20, X1, #0 // saving values ptr to X20
+        ADDI X21, X2, #0 // saving num_available_items(i) to X21
+        ADDI X22, X3, #0 // saving capacity to X22
+        ADDI X23, X4, #0 // saving memo ptr to X19
+        ADDI X24, X5, #0 // saving stride to X24
+
+
+        // Call getMemoAddr
+
+        // Start setup, moving parameters to the right place
+        ADDI X0, X23, #0 // Moving memo ptr to X0
+        ADDI X1, X21, #0 // Moving i to X1
+        ADDI X2, X22, #0 // Moving capacity to X2
+        ADDI X3, X24, #0 // Moving stride to X3
+
+        // Call getMemoAddr and store memo address into saved register X25
+        BL getMemoAddr
+        ADDI X25, X0, #0
+
+        // Dereference the ptr and store value in temp register X9
+        LDUR X9, [X25, #0]
+
+        // If the value from memo table is not -1, return that value
+        ADDIS XZR, X9, #1
+        B.NE return_memo
+
+
+        // Base case, no items or capacity
+        CBZ X21, return_base_case
+        CBZ X22, return_base_case
+
+
+        // Call skip's solveKnapsack
+
+        // Start setup, moving parameters to the right place
+        ADDI X0, X19, #0 // Moving weights ptr to X0
+        ADDI X1, X20, #0 // Moving values ptr to X1
+        SUBI X2, X21, #1 // Moving i - 1 to X2
+        ADDI X3, X22, #0 // Moving capacity to X3
+        ADDI X4, X23, #0 // Moving memo ptr to X4
+        ADDI X5, X24, #0 // Moving stride to X5
+
+        // Calling solveKnapsack, saving skip into best (X26)
+        BL solveKnapsack
+        ADDI X26, X0, #0 // Best is X26
+
+
+        // OPTION 2:
+        // Create byte offset version of i-1 by multiplying by 8
+        SUBI X9, X21, #1
+        LSL X9, X9, #3 
+
+        // Loading weight[i-1]
+        ADD X10, X19, X9    // Actual weight address
+        LDUR X11, [X10, #0] // Storing weight[i-1] into X11
+
+        SUBS XZR, X11, X22
+        // If !(weights[i - 1] <= capacity), return best
+        B.GT return_best
+        
+
+        // Otherwise go through if statement
+        // Call recursive solveKnapsack
+
+        // Start setup, moving parameters to the right place
+        ADDI X0, X19, #0 // Moving weights ptr to X0
+        ADDI X1, X20, #0 // Moving values ptr to X1
+        SUBI X2, X21, #1 // Moving i - 1 to X2
+        SUB  X3, X22, X11 // Moving capacity - weights[i - 1] to X3
+        ADDI X4, X23, #0 // Moving memo ptr to X4
+        ADDI X5, X24, #0 // Moving stride to X5
+
+        // Calling solveKnapsack, result in X0
+        BL solveKnapsack
+
+        // Need to call max2
+        // Set up parameters
+        ADDI X1, X0, #0
+        // At this point, best contains skip, so we can move best into X0,
+        // It's the same thing as moving skip into X0
+        ADDI X0, X26, #0 
+
+        // Call max2, store result in best (X26)
+        BL max2
+        ADDI X26, X0, #0
+
+
+        return_best:
+        ADDI X0, X26, #0 // Putting best(X26) into return
+        STUR X26, [X25, #0] // Storing best into memoAddr (addr saved in X25)
+        B sk_cleanup
+
+
+        // There's a memo value, use it
+        return_memo:
+        // Put memo value (X9) into X0, our return
+        ADDI X0, X9, #0
+        B sk_cleanup
+
+
+        // Either no space or no items
+        return_base_case:
+        
+        ADDI X0, XZR, #0 // Putting 0 into return
+        STUR X0, [X25, #0] // Storing 0 into memoAddr (addr saved in X25)
+
+        B sk_cleanup
+
+
+        sk_cleanup:
+        LDUR FP, [SP,#0]
+        LDUR LR, [SP,#8]
+        LDUR X19,[SP,#16]
+        LDUR X20,[SP,#24]
+        LDUR X21,[SP,#32]
+        LDUR X22,[SP,#40]
+        LDUR X23,[SP,#48]
+        LDUR X24,[SP,#56]
+        LDUR X25,[SP,#64]
+        LDUR X26,[SP,#72]
+
+        ADDI SP, SP, #88
 
         BR     LR                 // placeholder so the file loads; replace with your code
 
