@@ -298,7 +298,7 @@ solveKnapsack:
         ADDI X20, X1, #0 // saving values ptr to X20
         ADDI X21, X2, #0 // saving num_available_items(i) to X21
         ADDI X22, X3, #0 // saving capacity to X22
-        ADDI X23, X4, #0 // saving memo ptr to X19
+        ADDI X23, X4, #0 // saving memo ptr to X23
         ADDI X24, X5, #0 // saving stride to X24
 
 
