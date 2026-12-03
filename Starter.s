@@ -308,7 +308,7 @@ recoverSelection:
 
         //YOUR CODE STARTS HERE
         //Allocating 
-        SUBI SP, SP, #72
+        SUBI SP, SP, #88
         STUR FP, [SP,#0]
         STUR LR, [SP,#8]
         STUR X19,[SP,#16]
@@ -318,28 +318,159 @@ recoverSelection:
         STUR X23,[SP,#48]
         STUR X24,[SP,#56]
         STUR X25,[SP,#64]
+        STUR X26,[SP,#72]
 
-        ADDI FP, SP, #64 
+        ADDI FP, SP, #80
 
 
-        //Initializing selected count, saving it in saved register X19
+        //Initializing selectedCount, saving it in saved register X19
         ADDI X19,XZR,#0
-        //Setting X20 (i) equal to n
+
+        //Setting i equal to n, and storing the value of X2 into X20
         ADDI X20,X2,#0
+
         //Setting X21 equal to capacity 
         ADDI X21,X3,#0
-        //while loop label
-        while:
-        //Checking if i>0
-        SUBIS XZR,X20,#0
-        //Branch to end the loop if less than
-        B.LE end
-        //Checking if c>0
-        SUBIS XZR,X21,#0
-        //Branch to end the loop if less than
-        B.LE end
 
-        end: 
+        //====================
+        // Storing desired values out from input registers into saved registers
+
+        // Saving weights array pointer into X22
+        ADDI X22,X0,#0 
+
+        // Saving values array pointer into X23
+        ADDI X23,X1,#0 
+
+        // Saving memo table pointer into X24
+        ADDI X24,X4,#0 
+
+        // Saving row stride into X25
+        ADDI X25,X5,#0 
+
+        // Saving selected array pointer into X26
+        ADDI X26,X6,#0 
+        
+
+        //while loop
+        rs_while:
+        // The while loop only runs if i > 0 AND capacity > 0
+        // Therefore, if either condition is false, we must break out of while
+        // We check if either i <= 0, or capacity <= 0, we break out of while
+       
+        // If i <= 0, branch to end
+        SUBIS XZR,X20,#0
+        B.LE rs_end
+
+        // If capacity <= 0, branch to end
+        SUBIS XZR,X21,#0
+        B.LE rs_end
+
+
+        // Setting up best's solveKnapsack:
+        // Moving weights pointer into X0
+        ADDI X0, X22, #0
+
+        // Moving values pointer into X1
+        ADDI X1, X23, #0
+
+        // Moving i into X2
+        ADDI X2, X20, #0
+
+        // Moving capacity into X3
+        ADDI X3, X21, #0
+
+        // Moving memo pointer into X4
+        ADDI X4, X24, #0
+
+        // Moving stride into X5
+        ADDI X5, X25, #0
+
+        // Calling best's solveKnapsack
+        BL solveKnapsack
+
+        // Storing best (the output is in X0) onto the stack
+        STUR X0, [SP, #80]
+
+
+        // Setting up skip's solveKnapsack:
+        // Moving weights pointer into X0
+        ADDI X0, X22, #0
+
+        // Moving values pointer into X1
+        ADDI X1, X23, #0
+
+        // Moving i - 1 into X2
+        SUBI X2, X20, #1
+
+        // Moving capacity into X3
+        ADDI X3, X21, #0
+
+        // Moving memo pointer into X4
+        ADDI X4, X24, #0
+
+        // Moving stride into X5
+        ADDI X5, X25, #0
+
+        // Calling skip's solveKnapsack
+        // skip (the output) is stored in X0
+        BL solveKnapsack
+
+        
+        // Load best into temporary register
+        LDUR X9, [SP, #80]
+
+        // IF STATEMENT
+        // Check if best > skip
+        SUBS XZR, X9, X0
+
+        // If best is not > skip, we branch to the increment part of the while loop (the last part)
+        // Best is not > skip when best <= skip
+        B.LE rs_increment
+
+        // If best > skip then, 
+        // creating i - 1
+        SUBI X10, X20, #1
+        // Creating byte offset (multiply by 8)
+        LSL X10, X10, #3
+
+        // Finding selected address (pointer + offset)
+        ADD X11, X26, X10
+
+        // Creating constant 1
+        ADDI X12, XZR, #1
+
+        // selected[i - 1] = 1
+        // Write 1 to address at X11
+        STUR X12, [X11, #0]
+
+        // Finding weight address (pointer + same offset)
+        ADD X13, X22, X10
+
+        // Storing value of weight[i -1] into X14
+        LDUR X14, [X13, #0]
+
+        // capacity -= weights[i-1]
+        SUB X21, X21, X14
+
+        // selectedCount++
+        ADDI X19, X19, #1
+
+
+
+        rs_increment:
+        // i--
+        SUBI X20, X20, #1
+
+        // Go back to top of while
+        B rs_while
+
+
+        // Cleanup and end of function
+        rs_end: 
+        // Return selected count by saving selected count to X0
+        ADDI X0, X19, #0
+
+        // Restore registers
         LDUR FP, [SP,#0]
         LDUR LR, [SP,#8]
         LDUR X19,[SP,#16]
@@ -349,8 +480,9 @@ recoverSelection:
         LDUR X23,[SP,#48]
         LDUR X24,[SP,#56]
         LDUR X25,[SP,#64]
+        LDUR X26,[SP,#72]
 
-        ADDI SP, SP, #72
+        ADDI SP, SP, #88
 
         BR     LR                 // placeholder so the file loads; replace with your code
 
