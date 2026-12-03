@@ -1,6 +1,6 @@
 // ========================================================================================
 //     TEAM  INFO
-// Group member 1 name: Alex 
+// Group member 1 name: Alex Moore
 // Group member 1 PID: A17728791
 // Group member 2 name: Brandon Nguyen
 // Group member 2 PID: A19006487
@@ -458,23 +458,13 @@ recoverSelection:
 
 
         // Setting up best's solveKnapsack:
-        // Moving weights pointer into X0
-        ADDI X0, X22, #0
-
-        // Moving values pointer into X1
-        ADDI X1, X23, #0
-
-        // Moving i into X2
-        ADDI X2, X20, #0
-
-        // Moving capacity into X3
-        ADDI X3, X21, #0
-
-        // Moving memo pointer into X4
-        ADDI X4, X24, #0
-
-        // Moving stride into X5
-        ADDI X5, X25, #0
+        
+        ADDI X0, X22, #0 // Moving weights pointer into X0        
+        ADDI X1, X23, #0 // Moving values pointer into X1
+        ADDI X2, X20, #0 // Moving i into X2
+        ADDI X3, X21, #0 // Moving capacity into X3
+        ADDI X4, X24, #0 // Moving memo pointer into X4
+        ADDI X5, X25, #0 // Moving stride into X5
 
         // Calling best's solveKnapsack
         BL solveKnapsack
@@ -484,23 +474,12 @@ recoverSelection:
 
 
         // Setting up skip's solveKnapsack:
-        // Moving weights pointer into X0
-        ADDI X0, X22, #0
-
-        // Moving values pointer into X1
-        ADDI X1, X23, #0
-
-        // Moving i - 1 into X2
-        SUBI X2, X20, #1
-
-        // Moving capacity into X3
-        ADDI X3, X21, #0
-
-        // Moving memo pointer into X4
-        ADDI X4, X24, #0
-
-        // Moving stride into X5
-        ADDI X5, X25, #0
+        ADDI X0, X22, #0 // Moving weights pointer into X0
+        ADDI X1, X23, #0 // Moving values pointer into X1
+        SUBI X2, X20, #1 // Moving i - 1 into X2
+        ADDI X3, X21, #0 // Moving capacity into X3
+        ADDI X4, X24, #0 // Moving memo pointer into X4
+        ADDI X5, X25, #0 // Moving stride into X5
 
         // Calling skip's solveKnapsack
         // skip (the output) is stored in X0
